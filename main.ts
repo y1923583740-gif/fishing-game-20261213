@@ -1,27 +1,27 @@
-// Last Light Angler — entry program.
-// The game itself is game/index.html, a single static page that runs offline.
-// This script stages the game plus its screenshots into the output folder and
-// asks the vendored make.fun helper to write dossier.json for the judges.
-// Try it locally with: MAKEFUN_OUTPUT_DIR=out node main.ts
+// Last Light Angler — hand-in entry.
+// The whole game is game/index.html, a single offline page. This program
+// stages that page and the screenshots into the output directory, then
+// asks the vendored make.fun helper to produce dossier.json for judging.
+// Local check: MAKEFUN_OUTPUT_DIR=out node main.ts
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier, type DossierCaps } from './vendor/makefun-game.ts';
 
-const here = fileURLToPath(new URL('.', import.meta.url));
-const destination = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const rootDir = fileURLToPath(new URL('.', import.meta.url));
+const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-mkdirSync(destination, { recursive: true });
-cpSync(join(here, 'game'), join(destination, 'game'), { recursive: true });
+mkdirSync(outputDir, { recursive: true });
+cpSync(join(rootDir, 'game'), join(outputDir, 'game'), { recursive: true });
 
-mkdirSync(join(destination, 'screenshots'), { recursive: true });
-const shots = join(here, 'screenshots');
-if (existsSync(shots)) {
-  cpSync(shots, join(destination, 'screenshots'), { recursive: true });
+const shotsDir = join(rootDir, 'screenshots');
+mkdirSync(join(outputDir, 'screenshots'), { recursive: true });
+if (existsSync(shotsDir)) {
+  cpSync(shotsDir, join(outputDir, 'screenshots'), { recursive: true });
 }
 
-const caps: DossierCaps = {
+const limits: DossierCaps = {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
   game_max_files: 993,
@@ -30,10 +30,10 @@ const caps: DossierCaps = {
 };
 
 try {
-  const text = buildDossier(destination, caps);
-  writeFileSync(join(destination, 'dossier.json'), text);
-  console.log('Last Light Angler staged: dossier.json ' + text.length + ' bytes -> ' + destination);
-} catch (err) {
-  console.error('dossier build failed: ' + (err instanceof Error ? err.message : String(err)));
+  const dossierText = buildDossier(outputDir, limits);
+  writeFileSync(join(outputDir, 'dossier.json'), dossierText);
+  console.log('Last Light Angler ready: dossier.json ' + dossierText.length + ' bytes in ' + outputDir);
+} catch (problem) {
+  console.error('Could not build dossier.json: ' + (problem instanceof Error ? problem.message : String(problem)));
   process.exitCode = 1;
 }
